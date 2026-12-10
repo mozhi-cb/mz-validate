@@ -1,0 +1,373 @@
+# mz_validate — validation helpers for common string formats in Mozhi.
+# All helper logic is inlined in the pub functions (no private helpers).
+# Functions are declared in non-decreasing name-length order; callees above callers.
+# Uses mz_string (declared dependency) for substring counting in is_email.
+
+import mz_string
+
+# min_len(s, n) -> boolean. True when len(s) >= n.
+pub fn min_len(s, n) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "min_len: expected a string, got " + typeof(s) }
+    }
+    if typeof(n) != "int" {
+        return { ok: false, error: "min_len: length must be an int, got " + typeof(n) }
+    }
+    if n < 0 {
+        return { ok: false, error: "min_len: length must be >= 0, got " + string(n) }
+    }
+    return len(s) >= n
+}
+
+# max_len(s, n) -> boolean. True when len(s) <= n.
+pub fn max_len(s, n) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "max_len: expected a string, got " + typeof(s) }
+    }
+    if typeof(n) != "int" {
+        return { ok: false, error: "max_len: length must be an int, got " + typeof(n) }
+    }
+    if n < 0 {
+        return { ok: false, error: "max_len: length must be >= 0, got " + string(n) }
+    }
+    return len(s) <= n
+}
+
+# is_uuid(s) -> boolean. True when s is a canonical UUID:
+# 8-4-4-4-12 hex groups separated by hyphens (36 chars total, any hex case).
+pub fn is_uuid(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_uuid: expected a string, got " + typeof(s) }
+    }
+    if len(s) != 36 {
+        return false
+    }
+    let i = 0
+    while i < 36 {
+        let c = s.slice(i, i + 1)
+        if i == 8 or i == 13 or i == 18 or i == 23 {
+            if c != "-" {
+                return false
+            }
+        } else {
+            let okc = (c >= "0" and c <= "9") or (c >= "a" and c <= "f") or (c >= "A" and c <= "F")
+            if not okc {
+                return false
+            }
+        }
+        i += 1
+    }
+    return true
+}
+
+# is_email(s) -> boolean. Basic structural email check: no whitespace,
+# exactly one "@", non-empty local part without leading/trailing/consecutive
+# dots, and a domain that contains at least one dot with clean dot placement.
+pub fn is_email(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_email: expected a string, got " + typeof(s) }
+    }
+    if len(s) == 0 {
+        return false
+    }
+    if s.contains(" ") or s.contains("\t") or s.contains("\n") or s.contains("\r") {
+        return false
+    }
+    if mz_string.count_sub(s, "@") != 1 {
+        return false
+    }
+    let parts = s.split("@")
+    let local = parts[0]
+    let domain = parts[1]
+    if len(local) == 0 {
+        return false
+    }
+    if local.starts_with(".") or local.ends_with(".") or local.contains("..") {
+        return false
+    }
+    if len(domain) == 0 {
+        return false
+    }
+    if domain.starts_with(".") or domain.ends_with(".") or domain.contains("..") {
+        return false
+    }
+    if not domain.contains(".") {
+        return false
+    }
+    return true
+}
+
+# is_alpha(s) -> boolean. True when s is non-empty and every character is
+# an ASCII letter (a-z, A-Z).
+pub fn is_alpha(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_alpha: expected a string, got " + typeof(s) }
+    }
+    let n = len(s)
+    if n == 0 {
+        return false
+    }
+    let i = 0
+    while i < n {
+        let c = s.slice(i, i + 1)
+        let okc = (c >= "a" and c <= "z") or (c >= "A" and c <= "Z")
+        if not okc {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+# is_alnum(s) -> boolean. True when s is non-empty and every character is
+# an ASCII letter or digit.
+pub fn is_alnum(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_alnum: expected a string, got " + typeof(s) }
+    }
+    let n = len(s)
+    if n == 0 {
+        return false
+    }
+    let i = 0
+    while i < n {
+        let c = s.slice(i, i + 1)
+        let okc = (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9")
+        if not okc {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+# in_range(n, lo, hi) -> boolean. True when lo <= n <= hi (inclusive).
+# n, lo, hi may be ints or floats; lo must not exceed hi.
+pub fn in_range(n, lo, hi) {
+    if typeof(n) != "int" and typeof(n) != "float" {
+        return { ok: false, error: "in_range: value must be a number, got " + typeof(n) }
+    }
+    if typeof(lo) != "int" and typeof(lo) != "float" {
+        return { ok: false, error: "in_range: lo must be a number, got " + typeof(lo) }
+    }
+    if typeof(hi) != "int" and typeof(hi) != "float" {
+        return { ok: false, error: "in_range: hi must be a number, got " + typeof(hi) }
+    }
+    if lo > hi {
+        return { ok: false, error: "in_range: lo must be <= hi, got " + string(lo) + " > " + string(hi) }
+    }
+    return n >= lo and n <= hi
+}
+
+# is_digits(s) -> boolean. True when s is non-empty and every character is
+# an ASCII digit 0-9.
+pub fn is_digits(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_digits: expected a string, got " + typeof(s) }
+    }
+    let n = len(s)
+    if n == 0 {
+        return false
+    }
+    let i = 0
+    while i < n {
+        let c = s.slice(i, i + 1)
+        if c < "0" or c > "9" {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+# is_hex_str(s) -> boolean. True when s is non-empty and every character is
+# a hex digit (0-9, a-f, A-F). No "0x" prefix is accepted.
+pub fn is_hex_str(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_hex_str: expected a string, got " + typeof(s) }
+    }
+    let n = len(s)
+    if n == 0 {
+        return false
+    }
+    let i = 0
+    while i < n {
+        let c = s.slice(i, i + 1)
+        let okc = (c >= "0" and c <= "9") or (c >= "a" and c <= "f") or (c >= "A" and c <= "F")
+        if not okc {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+# luhn_check(s) -> boolean. True when s is a non-empty all-digit string that
+# passes the Luhn checksum (credit-card style). Non-digit characters make the
+# number invalid, so they return false rather than an error.
+pub fn luhn_check(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "luhn_check: expected a string, got " + typeof(s) }
+    }
+    let n = len(s)
+    if n == 0 {
+        return false
+    }
+    let sum = 0
+    let i = n - 1
+    let pos = 0
+    while i >= 0 {
+        let c = s.slice(i, i + 1)
+        if c < "0" or c > "9" {
+            return false
+        }
+        let d = ord(c) - 48
+        if pos % 2 == 1 {
+            d = d * 2
+            if d > 9 {
+                d = d - 9
+            }
+        }
+        sum += d
+        pos += 1
+        i -= 1
+    }
+    return sum % 10 == 0
+}
+
+# is_iso_date(s) -> boolean. True when s is a strict "YYYY-MM-DD" date with
+# real month (01-12) and day (1..days-in-month, leap-year aware) values.
+pub fn is_iso_date(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_iso_date: expected a string, got " + typeof(s) }
+    }
+    if len(s) != 10 {
+        return false
+    }
+    let i = 0
+    while i < 10 {
+        let c = s.slice(i, i + 1)
+        if i == 4 or i == 7 {
+            if c != "-" {
+                return false
+            }
+        } else {
+            if c < "0" or c > "9" {
+                return false
+            }
+        }
+        i += 1
+    }
+    let year = int(s.slice(0, 4))
+    let month = int(s.slice(5, 7))
+    let day = int(s.slice(8, 10))
+    if month < 1 or month > 12 {
+        return false
+    }
+    let dim = 31
+    if month == 4 or month == 6 or month == 9 or month == 11 {
+        dim = 30
+    } else if month == 2 {
+        let leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)
+        if leap {
+            dim = 29
+        } else {
+            dim = 28
+        }
+    }
+    if day < 1 or day > dim {
+        return false
+    }
+    return true
+}
+
+# is_url_basic(s) -> boolean. True when s looks like "scheme://host" with a
+# non-empty alphabetic-leading scheme (letters/digits/+/-/.), a non-empty
+# host, and no whitespace anywhere. Optional path/query/fragment after the
+# host is allowed.
+pub fn is_url_basic(s) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "is_url_basic: expected a string, got " + typeof(s) }
+    }
+    if len(s) == 0 {
+        return false
+    }
+    if s.contains(" ") or s.contains("\t") or s.contains("\n") or s.contains("\r") {
+        return false
+    }
+    if not s.contains("://") {
+        return false
+    }
+    let parts = s.split("://")
+    if len(parts) != 2 {
+        return false
+    }
+    let scheme = parts[0]
+    let rest = parts[1]
+    let slen = len(scheme)
+    if slen == 0 {
+        return false
+    }
+    let first = scheme.slice(0, 1)
+    let first_ok = (first >= "a" and first <= "z") or (first >= "A" and first <= "Z")
+    if not first_ok {
+        return false
+    }
+    let i = 0
+    while i < slen {
+        let c = scheme.slice(i, i + 1)
+        let okc = (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "+" or c == "-" or c == "."
+        if not okc {
+            return false
+        }
+        i += 1
+    }
+    let rlen = len(rest)
+    if rlen == 0 {
+        return false
+    }
+    let cut = rlen
+    let j = 0
+    while j < rlen {
+        let c = rest.slice(j, j + 1)
+        if c == "/" or c == "?" or c == "#" {
+            cut = j
+            break
+        }
+        j += 1
+    }
+    let host = rest.slice(0, cut)
+    if len(host) == 0 {
+        return false
+    }
+    return true
+}
+
+# starts_with_any(s, arr) -> boolean. True when s starts with at least one of
+# the prefix strings in arr. An empty array yields false. All prefixes are
+# validated before any match check.
+pub fn starts_with_any(s, arr) {
+    if typeof(s) != "string" {
+        return { ok: false, error: "starts_with_any: expected a string, got " + typeof(s) }
+    }
+    if typeof(arr) != "array" {
+        return { ok: false, error: "starts_with_any: expected an array of prefixes, got " + typeof(arr) }
+    }
+    let i = 0
+    let n = len(arr)
+    while i < n {
+        let p = arr[i]
+        if typeof(p) != "string" {
+            return { ok: false, error: "starts_with_any: prefix " + string(i) + " is not a string (" + typeof(p) + ")" }
+        }
+        i += 1
+    }
+    let j = 0
+    while j < n {
+        if s.starts_with(arr[j]) {
+            return true
+        }
+        j += 1
+    }
+    return false
+}

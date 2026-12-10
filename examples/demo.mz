@@ -1,0 +1,15 @@
+import mz_validate
+
+echo("email ok:      " + string(mz_validate.is_email("user@example.com")))
+echo("email bad:     " + string(mz_validate.is_email("user@@example.com")))
+echo("url ok:        " + string(mz_validate.is_url_basic("https://example.com/docs")))
+echo("url bad:       " + string(mz_validate.is_url_basic("example.com")))
+echo("hex:           " + string(mz_validate.is_hex_str("deadBEEF")))
+echo("digits:        " + string(mz_validate.is_digits("12345")))
+echo("in_range 5:    " + string(mz_validate.in_range(5, 1, 10)))
+echo("uuid:          " + string(mz_validate.is_uuid("123e4567-e89b-12d3-a456-426614174000")))
+echo("iso_date:      " + string(mz_validate.is_iso_date("2026-12-10")))
+echo("luhn visa:     " + string(mz_validate.luhn_check("4111111111111111")))
+echo("starts_with:   " + string(mz_validate.starts_with_any("bot-7", ["bot-", "usr-"])))
+echo("min_len error: " + mz_validate.min_len("ab", -1).error)
+echo("demo done")

@@ -1,0 +1,98 @@
+import mz_validate
+
+# min_len / max_len
+assert_eq(mz_validate.min_len("abc", 3), true, "min_len boundary inclusive")
+assert_eq(mz_validate.min_len("ab", 3), false, "min_len too short")
+assert_eq(mz_validate.min_len("", 0), true, "min_len zero always passes")
+assert_eq(mz_validate.min_len("ab", -1).ok, false, "min_len rejects negative")
+assert_eq(mz_validate.max_len("abc", 3), true, "max_len boundary inclusive")
+assert_eq(mz_validate.max_len("abcd", 3), false, "max_len too long")
+assert_eq(mz_validate.max_len(9, 3).ok, false, "max_len rejects non-string")
+
+# is_uuid
+assert_eq(mz_validate.is_uuid("123e4567-e89b-12d3-a456-426614174000"), true, "uuid lowercase valid")
+assert_eq(mz_validate.is_uuid("123E4567-E89B-12D3-A456-426614174000"), true, "uuid uppercase valid")
+assert_eq(mz_validate.is_uuid("123e4567-e89b-12d3-a456-42661417400"), false, "uuid wrong length")
+assert_eq(mz_validate.is_uuid("123e4567Xe89b-12d3-a456-426614174000"), false, "uuid bad separator")
+assert_eq(mz_validate.is_uuid("123g4567-e89b-12d3-a456-426614174000"), false, "uuid non-hex char")
+assert_eq(mz_validate.is_uuid(""), false, "uuid empty string")
+assert_eq(mz_validate.is_uuid(123).ok, false, "uuid rejects non-string")
+
+# is_email
+assert_eq(mz_validate.is_email("a@b.co"), true, "email minimal valid")
+assert_eq(mz_validate.is_email("user.name@example.com"), true, "email dotted local valid")
+assert_eq(mz_validate.is_email(""), false, "email empty")
+assert_eq(mz_validate.is_email("no-at-sign"), false, "email missing @")
+assert_eq(mz_validate.is_email("a@@b.com"), false, "email double @")
+assert_eq(mz_validate.is_email("@b.com"), false, "email empty local")
+assert_eq(mz_validate.is_email("a@bcom"), false, "email domain without dot")
+assert_eq(mz_validate.is_email("a@.com"), false, "email domain leading dot")
+assert_eq(mz_validate.is_email("a@b..com"), false, "email domain consecutive dots")
+assert_eq(mz_validate.is_email("a @b.com"), false, "email contains space")
+assert_eq(mz_validate.is_email(42).ok, false, "email rejects non-string")
+
+# is_alpha / is_alnum / is_digits / is_hex_str
+assert_eq(mz_validate.is_alpha("Hello"), true, "alpha letters")
+assert_eq(mz_validate.is_alpha(""), false, "alpha empty")
+assert_eq(mz_validate.is_alpha("ab1"), false, "alpha rejects digit")
+assert_eq(mz_validate.is_alnum("a1B2"), true, "alnum letters and digits")
+assert_eq(mz_validate.is_alnum(""), false, "alnum empty")
+assert_eq(mz_validate.is_alnum("a-b"), false, "alnum rejects dash")
+assert_eq(mz_validate.is_digits("0123456789"), true, "digits all digits")
+assert_eq(mz_validate.is_digits(""), false, "digits empty")
+assert_eq(mz_validate.is_digits("12a"), false, "digits rejects letter")
+assert_eq(mz_validate.is_hex_str("deadBEEF0123"), true, "hex mixed case")
+assert_eq(mz_validate.is_hex_str("abcg"), false, "hex rejects g")
+assert_eq(mz_validate.is_hex_str(""), false, "hex empty")
+assert_eq(mz_validate.is_digits(17).ok, false, "digits rejects non-string")
+
+# in_range
+assert_eq(mz_validate.in_range(5, 1, 10), true, "in_range middle")
+assert_eq(mz_validate.in_range(1, 1, 10), true, "in_range low inclusive")
+assert_eq(mz_validate.in_range(10, 1, 10), true, "in_range high inclusive")
+assert_eq(mz_validate.in_range(0, 1, 10), false, "in_range below")
+assert_eq(mz_validate.in_range(5.5, 1, 10), true, "in_range float value")
+assert_eq(mz_validate.in_range(5, 10, 1).ok, false, "in_range rejects lo > hi")
+assert_eq(mz_validate.in_range("5", 1, 10).ok, false, "in_range rejects string value")
+
+# luhn_check
+assert_eq(mz_validate.luhn_check("79927398713"), true, "luhn canonical valid")
+assert_eq(mz_validate.luhn_check("79927398714"), false, "luhn canonical invalid")
+assert_eq(mz_validate.luhn_check("4111111111111111"), true, "luhn visa test number")
+assert_eq(mz_validate.luhn_check("4111111111111112"), false, "luhn visa bad check digit")
+assert_eq(mz_validate.luhn_check(""), false, "luhn empty")
+assert_eq(mz_validate.luhn_check("123a456"), false, "luhn non-digit invalid")
+assert_eq(mz_validate.luhn_check(12345).ok, false, "luhn rejects non-string")
+
+# is_iso_date
+assert_eq(mz_validate.is_iso_date("2026-12-10"), true, "iso_date valid")
+assert_eq(mz_validate.is_iso_date("2024-02-29"), true, "iso_date leap year")
+assert_eq(mz_validate.is_iso_date("2023-02-29"), false, "iso_date non-leap feb 29")
+assert_eq(mz_validate.is_iso_date("2026-13-01"), false, "iso_date month 13")
+assert_eq(mz_validate.is_iso_date("2026-00-10"), false, "iso_date month 00")
+assert_eq(mz_validate.is_iso_date("2026-04-31"), false, "iso_date april 31")
+assert_eq(mz_validate.is_iso_date("2026-4-01"), false, "iso_date short month field")
+assert_eq(mz_validate.is_iso_date("2026/12/10"), false, "iso_date slash separators")
+assert_eq(mz_validate.is_iso_date("2026-12-10x"), false, "iso_date extra character")
+assert_eq(mz_validate.is_iso_date([]).ok, false, "iso_date rejects non-string")
+
+# is_url_basic
+assert_eq(mz_validate.is_url_basic("https://example.com"), true, "url plain host")
+assert_eq(mz_validate.is_url_basic("http://example.com/path?q=1#frag"), true, "url with path")
+assert_eq(mz_validate.is_url_basic("ftp://files.example.org"), true, "url ftp scheme")
+assert_eq(mz_validate.is_url_basic("example.com"), false, "url missing scheme")
+assert_eq(mz_validate.is_url_basic("https://"), false, "url empty host")
+assert_eq(mz_validate.is_url_basic("://host"), false, "url empty scheme")
+assert_eq(mz_validate.is_url_basic("1http://a"), false, "url scheme starts with digit")
+assert_eq(mz_validate.is_url_basic("https://exa mple.com"), false, "url contains space")
+assert_eq(mz_validate.is_url_basic("https://a://b"), false, "url double scheme separator")
+assert_eq(mz_validate.is_url_basic(3.14).ok, false, "url rejects non-string")
+
+# starts_with_any
+assert_eq(mz_validate.starts_with_any("hello world", ["hi", "hell"]), true, "starts_with_any hit")
+assert_eq(mz_validate.starts_with_any("hello", ["world", "moon"]), false, "starts_with_any no hit")
+assert_eq(mz_validate.starts_with_any("hello", []), false, "starts_with_any empty array")
+assert_eq(mz_validate.starts_with_any("hello", ["he", 1]).ok, false, "starts_with_any rejects non-string prefix")
+assert_eq(mz_validate.starts_with_any(9, ["a"]).ok, false, "starts_with_any rejects non-string")
+
+echo("mz_validate: all tests passed")

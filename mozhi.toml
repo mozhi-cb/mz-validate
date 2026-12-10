@@ -1,0 +1,11 @@
+[package]
+name = "mz_validate"
+version = "1.0.0"
+description = "Validation helpers for common string formats in Mozhi"
+authors = ["mozhi-cb"]
+license = "MIT"
+main = "src/main.mz"
+type = "library"
+
+[dependencies]
+mz_string = "../mz_string"
